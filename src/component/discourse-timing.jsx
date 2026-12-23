@@ -35,8 +35,8 @@ export default function DiscourseTiming() {
         .discourse-timing-theme-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 12px 5px 14px; border: 1px solid #dce3e9; border-radius: 999px; background: transparent; color: inherit; font: 700 .9rem Arial, sans-serif; cursor: pointer; }
         .discourse-timing-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #9aabb8; transition: background .2s ease; }
         .discourse-timing-switch-track::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; content: ''; transition: transform .2s ease; }
-        .discourse-timing-theme-toggle[aria-pressed='true'] .discourse-timing-switch-track { background: #527b91; }
-        .discourse-timing-theme-toggle[aria-pressed='true'] .discourse-timing-switch-track::after { transform: translateX(18px); }
+        .discourse-timing-theme-toggle[aria-checked='true'] .discourse-timing-switch-track { background: #527b91; }
+        .discourse-timing-theme-toggle[aria-checked='true'] .discourse-timing-switch-track::after { transform: translateX(18px); }
         .discourse-timing-control-button:focus-visible, .discourse-timing-theme-toggle:focus-visible { outline: 3px solid #6c9bb5; outline-offset: 3px; }
         .container { max-width: 900px; margin: 0 auto; }
         .hero { padding: 38px 36px; border-radius: 18px; background: #203a53; color: #fff; }
@@ -75,7 +75,7 @@ export default function DiscourseTiming() {
             <button className="discourse-timing-control-button" type="button" onClick={() => setRunning((value) => !value)}>{running ? "Pausar" : "Iniciar"}</button>
             <button className="discourse-timing-control-button secondary" type="button" onClick={() => { setSeconds(0); setRunning(false) }}>Reiniciar</button>
           </div>
-          <button className="discourse-timing-theme-toggle" type="button" role="switch" aria-checked={isDark} aria-label={`Cambiar a modo ${isDark ? "claro" : "oscuro"}`} aria-pressed={isDark} onClick={() => setIsDark((value) => !value)}>
+          <button className="discourse-timing-theme-toggle" type="button" role="switch" aria-checked={isDark} aria-label={`Cambiar a modo ${isDark ? "claro" : "oscuro"}`} onClick={() => setIsDark((value) => !value)}>
             <span>{isDark ? "Oscuro" : "Claro"}</span><span className="discourse-timing-switch-track" aria-hidden="true" />
           </button>
         </div>
