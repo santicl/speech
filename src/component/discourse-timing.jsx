@@ -1,4 +1,4 @@
-"use client"
+
 
 import { useEffect, useState } from "react"
 
@@ -21,23 +21,23 @@ export default function DiscourseTiming() {
         .outline { min-height: 100vh; padding: 32px 20px 72px; background: #f4f6f8; color: #243447; font-family: Arial, Helvetica, sans-serif; line-height: 1.65; transition: background-color .2s ease, color .2s ease; }
         .outline.dark { background: #151e28; color: #e5edf4; }
         .container { max-width: 900px; margin: 0 auto; }
-        .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 18px 0 22px; padding: 14px 16px; border: 1px solid #dce3e9; border-radius: 14px; background: #fff; }
-        .dark .controls { border-color: #354454; background: #202c39; }
-        .timer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-        .timer-label { color: #52657a; font-size: .86rem; font-weight: 700; }
-        .dark .timer-label { color: #c2cfdb; }
-        .timer-value { min-width: 70px; color: #203a53; font: 700 1.25rem/1.2 'Courier New', monospace; font-variant-numeric: tabular-nums; }
-        .dark .timer-value { color: #e5edf4; }
-        .control-button { min-height: 40px; padding: 8px 13px; border: 0; border-radius: 10px; background: #203a53; color: #fff; font: 700 .9rem Arial, sans-serif; cursor: pointer; }
-        .control-button:hover { background: #315975; }
-        .control-button.secondary { background: #e8eef2; color: #203a53; }
-        .dark .control-button.secondary { background: #354454; color: #edf3f7; }
-        .theme-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 12px 5px 14px; border: 1px solid #dce3e9; border-radius: 999px; background: transparent; color: inherit; font: 700 .9rem Arial, sans-serif; cursor: pointer; }
-        .switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #9aabb8; transition: background .2s ease; }
-        .switch-track::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; content: ''; transition: transform .2s ease; }
-        .theme-toggle[aria-pressed='true'] .switch-track { background: #527b91; }
-        .theme-toggle[aria-pressed='true'] .switch-track::after { transform: translateX(18px); }
-        .control-button:focus-visible, .theme-toggle:focus-visible { outline: 3px solid #6c9bb5; outline-offset: 3px; }
+        .discourse-timing-controls { position: sticky; top: 8px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 18px 0 22px; padding: 14px 16px; border: 1px solid #dce3e9; border-radius: 14px; background: #fff; }
+        .dark .discourse-timing-controls { border-color: #354454; background: #202c39; }
+        .discourse-timing-timer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .discourse-timing-timer-label { color: #52657a; font-size: .86rem; font-weight: 700; }
+        .dark .discourse-timing-timer-label { color: #c2cfdb; }
+        .discourse-timing-timer-value { min-width: 70px; color: #203a53; font: 700 1.25rem/1.2 'Courier New', monospace; font-variant-numeric: tabular-nums; }
+        .dark .discourse-timing-timer-value { color: #e5edf4; }
+        .discourse-timing-control-button { min-height: 40px; padding: 8px 13px; border: 0; border-radius: 10px; background: #203a53; color: #fff; font: 700 .9rem Arial, sans-serif; cursor: pointer; }
+        .discourse-timing-control-button:hover { background: #315975; }
+        .discourse-timing-control-button.secondary { background: #e8eef2; color: #203a53; }
+        .dark .discourse-timing-control-button.secondary { background: #354454; color: #edf3f7; }
+        .discourse-timing-theme-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 12px 5px 14px; border: 1px solid #dce3e9; border-radius: 999px; background: transparent; color: inherit; font: 700 .9rem Arial, sans-serif; cursor: pointer; }
+        .discourse-timing-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #9aabb8; transition: background .2s ease; }
+        .discourse-timing-switch-track::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; content: ''; transition: transform .2s ease; }
+        .discourse-timing-theme-toggle[aria-pressed='true'] .discourse-timing-switch-track { background: #527b91; }
+        .discourse-timing-theme-toggle[aria-pressed='true'] .discourse-timing-switch-track::after { transform: translateX(18px); }
+        .discourse-timing-control-button:focus-visible, .discourse-timing-theme-toggle:focus-visible { outline: 3px solid #6c9bb5; outline-offset: 3px; }
         .container { max-width: 900px; margin: 0 auto; }
         .hero { padding: 38px 36px; border-radius: 18px; background: #203a53; color: #fff; }
         .eyebrow { margin: 0 0 9px; color: #c5d5e2; font-size: .78rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
@@ -59,7 +59,7 @@ export default function DiscourseTiming() {
         .dark .scripture-label { color: #b6d0df; }
         .dark .emphasis { border-color: #82aabc; }
         .dark .transition, .dark .closing { border-color: #405568; background: #293846; }
-        @media (max-width: 600px) { .outline { padding: 16px 12px 44px; } .hero { padding: 28px 22px; } .outline-section { padding: 21px 18px; } h2 { font-size: 1.2rem; } .controls { align-items: flex-start; } .timer-group { width: 100%; } .theme-toggle { margin-left: auto; } }
+        @media (max-width: 600px) { .outline { padding: 16px 12px 44px; } .hero { padding: 28px 22px; } .outline-section { padding: 21px 18px; } h2 { font-size: 1.2rem; } .discourse-timing-controls { align-items: flex-start; } .discourse-timing-timer-group { width: 100%; } .discourse-timing-theme-toggle { margin-left: auto; } }
       `}</style>
       <div className="container">
         <header className="hero">
@@ -68,15 +68,15 @@ export default function DiscourseTiming() {
           <p className="lead">¿Por qué podemos estar seguros de que su gran día llegará en el momento justo? ¿Y cómo debemos aprovechar el tiempo que nos queda?</p>
         </header>
 
-        <div className="controls" aria-label="Controles del discurso">
-          <div className="timer-group">
-            <span className="timer-label">Cronómetro</span>
-            <span className="timer-value" role="timer" aria-live="off">{formatTime(seconds)}</span>
-            <button className="control-button" type="button" onClick={() => setRunning((value) => !value)}>{running ? "Pausar" : "Iniciar"}</button>
-            <button className="control-button secondary" type="button" onClick={() => { setSeconds(0); setRunning(false) }}>Reiniciar</button>
+        <div className="discourse-timing-controls" aria-label="Controles del discurso">
+          <div className="discourse-timing-timer-group">
+            <span className="discourse-timing-timer-label">Cronómetro</span>
+            <span className="discourse-timing-timer-value" role="timer" aria-live="off">{formatTime(seconds)}</span>
+            <button className="discourse-timing-control-button" type="button" onClick={() => setRunning((value) => !value)}>{running ? "Pausar" : "Iniciar"}</button>
+            <button className="discourse-timing-control-button secondary" type="button" onClick={() => { setSeconds(0); setRunning(false) }}>Reiniciar</button>
           </div>
-          <button className="theme-toggle" type="button" role="switch" aria-checked={isDark} aria-label={`Cambiar a modo ${isDark ? "claro" : "oscuro"}`} aria-pressed={isDark} onClick={() => setIsDark((value) => !value)}>
-            <span>{isDark ? "Oscuro" : "Claro"}</span><span className="switch-track" aria-hidden="true" />
+          <button className="discourse-timing-theme-toggle" type="button" role="switch" aria-checked={isDark} aria-label={`Cambiar a modo ${isDark ? "claro" : "oscuro"}`} aria-pressed={isDark} onClick={() => setIsDark((value) => !value)}>
+            <span>{isDark ? "Oscuro" : "Claro"}</span><span className="discourse-timing-switch-track" aria-hidden="true" />
           </button>
         </div>
 
