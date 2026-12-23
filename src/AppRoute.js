@@ -13,12 +13,13 @@ import Astrolab from './component/AstroF';
 import DiscourseJehovahProtectsWidows from './component/Widows';
 import DiscourseConfirmationBias from './component/Sesgo';
 import TrainingGuidance from './component/Predicacion-publica';
+import DiscourseTiming from './component/discourse-timing';
 
 function AppRoute() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<MeetingProgram />} />
+        <Route path="/" element={<DiscourseTiming />} />
         <Route path="/148" element={<TrainingGuidance />} />
         <Route path="/sesgo" element={<DiscourseConfirmationBias />} />
         <Route path="/widows" element={<DiscourseJehovahProtectsWidows />} />

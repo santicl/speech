@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronUp, Clock, Music2, Pause, Play, Plus, RotateCcw } from 'lucide-react'
-import GuideContent from './GuideContent'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronUp, ClipboardList, Clock, Ellipsis, FlaskConical, Moon, Music2, Pause, Play, Plus, RotateCcw, Sun } from 'lucide-react'
+import GuideContent, { GuideReference } from './GuideContent'
 import MeetingClock from './MeetingClock'
+import MeetingReview from './MeetingReview'
 import MeetingSchedule from './MeetingSchedule'
 import MeetingOutline from './MeetingOutline'
 import PresiderOutline from './PresiderOutline'
-import { dateKey, formatTime, hasAssignee, loadMeeting, moveClosingOutlinePoints, orderParts, prepareParts, presiderPoints, readLocal, sections, shiftDate, weekKey } from './meetingData'
+import ProgramChanges from './ProgramChanges'
+import OfflineWeek from './OfflineWeek'
+import { hasPreparedOutline, nextProgramPart, programOrder, projectedFinish } from './meetingRun'
+import { dateKey, formatTime, hasAssignee, isCongregationStudy, loadMeeting, moveClosingOutlinePoints, orderParts, prepareParts, presiderPoints, readLocal, sections, shiftDate, teachingReference, weekKey } from './meetingData'
 import { elapsedTime, emptyTimer, readSchedule, scheduleKey, useMeetingTiming } from './meetingTiming'
 import './MeetingProgram.css'
+import './MeetingTheme.css'
+import './MeetingTools.css'
 
 const emptyWeek = { entries: {}, extras: [] }
+const themeKey = 'meeting:theme'
 const dateFormat = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
 
 
@@ -42,46 +49,79 @@ function ExtraForm({ parts, initial, onSave, onCancel }) {
   )
 }
 
-function PartDetails({ part, entry, topics, onChange, onRemove, onEdit, onCollapse }) {
+function partControl(id, control) {
+  return 'mp-part-' + encodeURIComponent(id) + '-' + control
+}
+
+function focusAt(element, clock) {
+  if (!element) return
+  element.style.scrollMarginTop = ((clock?.offsetHeight || 0) + 16) + 'px'
+  element.focus({ preventScroll: true })
+  element.scrollIntoView?.({ block: 'start' })
+}
+
+function PartDetails({ part, entry, topics, onChange, onRemove, onEdit, onCollapse, initialView }) {
   const closing = part.kind === 'closing'
   const presider = closing || part.kind === 'opening'
   const song = part.kind === 'song'
-  const [view, setView] = useState(presider ? 'outline' : part.custom ? 'prepare' : 'guide')
+  const prayer = part.kind === 'prayer'
+  const study = isCongregationStudy(part)
+  const [view, setView] = useState(initialView || (presider ? 'outline' : part.custom || prayer ? 'prepare' : 'guide'))
   const assignable = hasAssignee(part)
+  const coaching = part.section === 'maestros' && assignable
+  const lesson = coaching && teachingReference(part)
 
   function field(name, label, multiline = false) {
-    const props = { value: entry[name] || '', onChange: event => onChange({ [name]: event.target.value }) }
+    const props = { id: partControl(part.id, name), value: entry[name] || '', onChange: event => onChange({ [name]: event.target.value }) }
     return <label>{label}{multiline ? <textarea {...props} /> : <input {...props} />}</label>
   }
 
   return (
     <div className="mp-details">
-      {!song && <div className="mp-views" role="group" aria-label="Vista de la parte">
-        <button type="button" aria-pressed={view === 'guide'} onClick={() => setView('guide')}>Guía</button>
-        {!presider && <button type="button" aria-pressed={view === 'prepare'} onClick={() => setView('prepare')}>Preparación</button>}
+      <div className="mp-views" role="group" aria-label="Vista de la parte">
+        {!prayer && <button type="button" aria-pressed={view === 'guide'} onClick={() => setView('guide')}>Guía</button>}
+        {!presider && !song && <button type="button" aria-pressed={view === 'prepare'} onClick={() => setView('prepare')}>Preparación</button>}
         {(presider || part.speech) && <button type="button" aria-pressed={view === 'outline'} onClick={() => setView('outline')}>Bosquejo</button>}
-      </div>}
+        <button type="button" aria-pressed={view === 'transition'} onClick={() => setView('transition')}>Transición</button>
+      </div>
       {view === 'guide' && <>
         {!presider && entry.notes?.trim() && <section className="mp-private-note">
           <h4>Mis notas</h4>
           <p>{entry.notes}</p>
         </section>}
-        <GuideContent part={part} />
+        <GuideContent part={part} answers={entry.answers}
+          onAnswerChange={(id, text) => onChange({ answers: { ...entry.answers, [id]: text } })} />
       </>}
-      {view === 'outline' && (presider
-        ? <PresiderOutline closing={closing} items={presiderPoints(entry, closing)} topics={topics}
-          onChange={presiderOutline => onChange({ presiderOutline, notes: '' })} />
-        : <MeetingOutline part={part} values={entry.outline} onChange={outline => onChange({ outline })} />)}
+      {view === 'outline' && <div id={partControl(part.id, 'outline')} tabIndex={-1}>
+        {presider
+          ? <PresiderOutline closing={closing} items={presiderPoints(entry, closing)} script={entry.presiderScript} topics={topics}
+            onChange={patch => onChange({ ...patch, notes: '' })} />
+          : <MeetingOutline part={part} values={entry.outline} onChange={outline => onChange({ outline })} />}
+      </div>}
+      {view === 'transition' && <div className="mp-preparation">
+        <h4>Notas de transición</h4>
+        <div className="mp-grid">
+          {field('introCue', 'Al presentar esta parte', true)}
+          {field('closingCue', 'Al cerrar esta parte', true)}
+        </div>
+      </div>}
       {view === 'prepare' && <div className="mp-preparation">
         {assignable && <div className="mp-grid">
-          {field('person', 'Persona asignada')}
-          {field('helper', 'Ayudante o segundo participante')}
+          {field('person', study ? 'Encargado del estudio' : 'Persona asignada')}
+          {!prayer && field('helper', study ? 'Lector' : 'Ayudante o segundo participante')}
         </div>}
         {field('notes', 'Notas para dirigir la parte', true)}
-        {part.section === 'maestros' && assignable && <div className="mp-grid">
-          {field('assessment', 'Evaluación y observaciones', true)}
-          {field('counsel', 'Consejo para el participante', true)}
-        </div>}
+        {coaching && <section className="mp-coaching" aria-label="Consejo para el participante">
+          <h4>Consejo para el participante</h4>
+          {lesson && <div className="mp-coaching-lesson">
+            <span>Punto de enseñanza</span>
+            <GuideReference reference={lesson} initiallyOpen compact />
+          </div>}
+          <div className="mp-grid">
+            {field('assessment', 'Qué hizo bien', true)}
+            {field('counsel', 'Qué puede mejorar', true)}
+          </div>
+        </section>}
         <div className="mp-actions">
           {assignable && (entry.person || entry.helper) && <button type="button" onClick={() => onChange({ person: '', helper: '' })}>Quitar asignados</button>}
           {onEdit && <button type="button" onClick={onEdit}>Editar parte añadida</button>}
@@ -107,9 +147,23 @@ function MeetingWeek({ week, schedule }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null)
   const [open, setOpen] = useState(null)
+  const [changes, setChanges] = useState(null)
+  const modeKey = 'meeting:mode:' + week
+  const [rehearsal, setRehearsal] = useState(() => {
+    try { return sessionStorage.getItem(modeKey) === 'practice' } catch { return false }
+  })
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [offline, setOffline] = useState('checking')
+  const [navigation, setNavigation] = useState(null)
+  const [transitionOpen, setTransitionOpen] = useState(false)
+  const navigationId = useRef(0)
+  const clockRef = useRef(null)
+  const downloadButton = useRef(null)
   const openPartButton = useRef(null)
-  const timing = useMeetingTiming(week, schedule)
-  const { session, now, resetPart, togglePart } = timing
+  const meetingTiming = useMeetingTiming(week, schedule)
+  const practiceTiming = useMeetingTiming(week, schedule, true)
+  const timing = rehearsal ? practiceTiming : meetingTiming
+  const { session, now, resetPart, togglePart, releasePart, advanceProgram, resetProgram, undoAdvance, start } = timing
   const { active, parts: times } = session
   const [targets, setTargets] = useState({})
 
@@ -129,19 +183,56 @@ function MeetingWeek({ week, schedule }) {
   }, [attempt, guideKey, week])
 
 
+  useEffect(() => {
+    function sync(event) {
+      if (event.key === localKey || event.key === null) setData(readLocal(localKey, emptyWeek))
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [localKey])
+
+  useLayoutEffect(() => {
+    if (!navigation) return
+    const { id, control } = navigation
+    const target = document.getElementById(partControl(id, control || 'row'))
+    focusAt(target, clockRef.current)
+  }, [navigation])
+
+  function goToPart(part, view, control) {
+    if (!part) return
+    setChanges(null)
+    setEditing(null)
+    setOpen(part.id)
+    setNavigation({ id: part.id, view, control, serial: ++navigationId.current })
+  }
+
+  function changeMode(value) {
+    if (!value) practiceTiming.pausePractice()
+    setRehearsal(value)
+    setChanges(null)
+    setTransitionOpen(false)
+    try {
+      if (value) sessionStorage.setItem(modeKey, 'practice')
+      else sessionStorage.removeItem(modeKey)
+    } catch {}
+  }
+
   function collapsePart() {
     openPartButton.current?.focus()
     setOpen(null)
+    setNavigation(null)
     setEditing(null)
   }
 
   const save = useCallback(next => {
-    setData(next)
     try {
       localStorage.setItem(localKey, JSON.stringify(next))
+      setData(next)
       setStorageError(false)
+      return true
     } catch {
       setStorageError(true)
+      return false
     }
   }, [localKey])
 
@@ -153,15 +244,28 @@ function MeetingWeek({ week, schedule }) {
 
   function update(part, patch) {
     const entry = { ...data.entries[part.id], ...patch, title: part.title }
-    save({ ...data, entries: { ...data.entries, [part.id]: entry } })
+    return save({ ...data, entries: { ...data.entries, [part.id]: entry } })
   }
 
 
   function remove(id, custom = false) {
     const entries = { ...data.entries }
     delete entries[id]
-    save({ entries, extras: custom ? data.extras.filter(part => part.id !== id) : data.extras })
-    if (custom) resetPart(id)
+    function cleanOrder(order) {
+      const omitted = { ...order.omitted }
+      delete omitted[id]
+      const moves = (order.moves || []).filter(move => move.id !== id && move.after !== id)
+      return { omitted, moves }
+    }
+    save({
+      ...data, ...cleanOrder(data), entries,
+      practiceOrder: data.practiceOrder ? cleanOrder(data.practiceOrder) : undefined,
+      extras: custom ? data.extras.filter(part => part.id !== id) : data.extras,
+    })
+    if (custom) {
+      meetingTiming.resetPart(id)
+      practiceTiming.resetPart(id)
+    }
     if (custom && editing === id) setEditing(null)
   }
 
@@ -177,16 +281,94 @@ function MeetingWeek({ week, schedule }) {
     save({ ...data, entries })
   }
 
-  const published = prepareParts(guide?.parts || [])
+  const published = useMemo(() => prepareParts(guide?.parts || []), [guide])
   const topics = published.filter(part => part.kind === 'assignment' && ['tesoros', 'maestros', 'vida'].includes(part.section))
-  const parts = orderParts(published, data.extras)
-  const runningPart = parts.find(part => part.id === active)
+  const activeOrder = rehearsal && data.practiceOrder ? data.practiceOrder : data
+  const moves = activeOrder.moves
+  const parts = useMemo(() => programOrder(orderParts(published, data.extras), moves), [published, data.extras, moves])
+  const omitted = activeOrder.omitted || {}
+  const moved = new Set(moves?.map(move => move.id))
+  const runningPart = parts.find(part => part.id === active && !omitted[part.id])
+  const next = session.finishedAt == null ? nextProgramPart(parts, session, omitted) : undefined
+  const cursor = parts.findIndex(part => part.id === (active || session.anchor))
+
+  function saveOrder(patch) {
+    if (rehearsal) save({ ...data, practiceOrder: { moves: moves || [], omitted, ...patch } })
+    else save({ ...data, ...patch })
+  }
+
+  function move(part, index, after) {
+    releasePart(part.id, parts[index - 1]?.id ?? null)
+    saveOrder({ moves: after === undefined
+      ? (moves || []).filter(move => move.id !== part.id)
+      : [...(moves || []), { id: part.id, after }] })
+    setTransitionOpen(false)
+    closeChanges(part)
+  }
+
+  function closeChanges(part) {
+    document.getElementById('mp-change-' + encodeURIComponent(part.id))?.focus()
+    setChanges(null)
+  }
+
+  function omit(part) {
+    releasePart(part.id, parts[parts.indexOf(part) - 1]?.id ?? null)
+    saveOrder({ omitted: { ...omitted, [part.id]: !omitted[part.id] } })
+    setTransitionOpen(false)
+    closeChanges(part)
+  }
+
+  function assignee(part) {
+    if (!part || !hasAssignee(part)) return ''
+    const entry = data.entries[part.id]
+    if (isCongregationStudy(part)) return 'Encargado · ' + (entry?.person || 'sin asignar') + ' · Lector · ' + (entry?.helper || 'sin asignar')
+    return [entry?.person || 'Sin asignar', entry?.helper].filter(Boolean).join(' · ')
+  }
+
+  const enabledParts = parts.filter(part => !omitted[part.id])
+  const previous = parts.find(part => part.id === session.undo?.progress?.active)
+  const cues = [
+    previous && { title: previous.title, label: 'Al cerrar', text: data.entries[previous.id]?.closingCue?.trim() },
+    (runningPart || next) && {
+      title: (runningPart || next).title, label: 'Al presentar',
+      text: data.entries[(runningPart || next).id]?.introCue?.trim(),
+    },
+  ].filter(cue => cue?.text)
+  const chair = parts.length ? {
+    next, assignee: assignee(next),
+    projection: projectedFinish(parts, session, omitted, rehearsal ? session.programStartedAt ?? session.generalStartedAt ?? Date.now() : start, now),
+    location: runningPart && {
+      section: sections.find(([id]) => id === runningPart.programSection)?.[1],
+      position: enabledParts.indexOf(runningPart) + 1, total: enabledParts.length,
+    },
+    onLocate: runningPart ? () => {
+      setTransitionOpen(false)
+      if (open === runningPart.id) focusAt(openPartButton.current, clockRef.current)
+      else goToPart(runningPart)
+    } : undefined,
+    onCoach: runningPart?.section === 'maestros' && hasAssignee(runningPart)
+      ? () => { setTransitionOpen(false); goToPart(runningPart, 'prepare', 'assessment') } : undefined,
+    onAdvance: () => {
+      advanceProgram(next?.id)
+      setTransitionOpen(Boolean(data.entries[runningPart?.id]?.closingCue?.trim() || data.entries[next?.id]?.introCue?.trim()))
+    },
+    onUndo: () => { setTransitionOpen(false); undoAdvance() },
+    onReset: () => {
+      const label = rehearsal ? '¿Reiniciar el recorrido y los cronómetros del ensayo?' : '¿Reiniciar el recorrido y todos los cronómetros de esta reunión?'
+      if (window.confirm(label)) {
+        resetProgram()
+        setTransitionOpen(false)
+      }
+    },
+    cues, transitionOpen, onToggleTransition: () => setTransitionOpen(value => !value),
+  } : null
   const missing = guide ? Object.entries(data.entries).filter(([id, entry]) => (
     !parts.some(part => part.id === id) && Object.keys(entry).some(key => key !== 'title' && entry[key])
   )) : []
 
   return <>
-    <MeetingClock timing={timing} activePart={runningPart} />
+    <MeetingClock timing={timing} activePart={runningPart} chair={chair} clockRef={clockRef}
+      onExitRehearsal={rehearsal ? () => changeMode(false) : undefined} />
 
     <div className="mp-program-toolbar">
       <div>
@@ -194,7 +376,15 @@ function MeetingWeek({ week, schedule }) {
         {guide?.reading && <p><BookOpen size={15} /> {guide.reading}</p>}
       </div>
       <div className="mp-actions">
-
+        {guide && <>
+          <button type="button" aria-controls="meeting-preflight" aria-expanded={reviewOpen} onClick={() => setReviewOpen(value => !value)}>
+            <ClipboardList size={17} aria-hidden="true" /> Revisión previa
+          </button>
+          {!rehearsal && <button type="button" onClick={() => changeMode(true)}>
+            <FlaskConical size={17} aria-hidden="true" /> Modo ensayo
+          </button>}
+        </>}
+        <OfflineWeek guide={guide} onStatus={setOffline} buttonRef={downloadButton} />
         <button type="button" onClick={() => { setEditing(null); setAdding(value => !value) }}><Plus size={17} /> Añadir parte</button>
       </div>
     </div>
@@ -205,6 +395,8 @@ function MeetingWeek({ week, schedule }) {
     </div>}
     {storageError && <p className="mp-notice" role="alert">El navegador no pudo guardar los cambios de esta semana.</p>}
     {timing.storageError && <p className="mp-notice" role="alert">El navegador no pudo guardar los cronómetros.</p>}
+    {reviewOpen && <MeetingReview parts={parts} entries={data.entries} omitted={omitted} offline={offline}
+      onItem={(part, view, field) => goToPart(part, view, field || view)} onDownload={() => focusAt(downloadButton.current, clockRef.current)} />}
 
     {missing.length > 0 && <div className="mp-notice mp-review">
       <strong>Datos pendientes de revisar</strong>
@@ -239,7 +431,7 @@ function MeetingWeek({ week, schedule }) {
     }} />}
 
     {sections.map(([section, label]) => {
-      const rows = parts.filter(part => part.section === section)
+      const rows = parts.filter(part => part.programSection === section)
       if (!rows.length) return null
       return (
         <section className={'mp-section mp-' + section} key={section} aria-label={label}>
@@ -249,36 +441,71 @@ function MeetingWeek({ week, schedule }) {
             const timer = times[part.id] || emptyTimer
             const timed = elapsedTime(timer, now)
             const expanded = open === part.id
+            const changing = changes === part.id
+            const skipped = !!omitted[part.id]
+            const relocated = moved.has(part.id)
+            const canReorder = cursor < parts.indexOf(part) || active === part.id
+            const flag = skipped ? 'Omitida' : session.presented?.[part.id] ? 'Presentada' : relocated ? 'Reubicada' : ''
             const playing = timer.started !== null
             const assignable = hasAssignee(part)
             const song = part.kind === 'song'
+            const study = isCongregationStudy(part)
             const duration = part.minutes ? part.minutes + (part.minutes === 1 ? ' minuto' : ' minutos') : 'Tiempo libre'
             return (
-              <article className={'mp-part' + (active === part.id ? ' mp-active' : '') + (song ? ' mp-song' : '')} key={part.id}>
+              <article className={'mp-part' + (active === part.id ? ' mp-active' : '') + (song ? ' mp-song' : '')} data-omitted={skipped} key={part.id}>
                 <div className="mp-row">
-                  <button className="mp-part-label" type="button" ref={expanded ? openPartButton : null} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : part.id)}>
+                  <button className="mp-part-label" type="button" id={partControl(part.id, 'row')} ref={expanded ? openPartButton : null}
+                    aria-current={active === part.id ? 'step' : undefined} aria-expanded={expanded}
+                    onClick={() => { setNavigation(null); setOpen(expanded ? null : part.id) }}>
                     <span className="mp-part-mark" aria-hidden="true">{part.number || (song ? <Music2 size={16} /> : <Clock size={16} />)}</span>
                     <span className="mp-part-information">
                       <strong>{part.title}</strong>
-                      {assignable && <small>{entry.person || 'Sin asignar'}{entry.helper && ' · ' + entry.helper}{part.custom && ' · Parte añadida'}</small>}
+                      {study ? <small className="mp-study-roles">
+                        <span>Encargado · {entry.person || 'Sin asignar'}</span>
+                        <span>Lector · {entry.helper || 'Sin asignar'}</span>
+                      </small> : assignable && <small>{entry.person || 'Sin asignar'}{entry.helper && ' · ' + entry.helper}{part.custom && ' · Parte añadida'}</small>}
+                      {flag && <span className="mp-part-flag">{flag}</span>}
                     </span>
                     <ChevronDown size={16} className={expanded ? 'mp-expanded' : ''} />
                   </button>
-                  {!song && <div className="mp-part-time">
+                  <div className="mp-part-time">
+                    {!song && !skipped && <>
                     <div className={part.minutes && timed > part.minutes * 60000 ? 'mp-over' : ''}>
                       <strong>{formatTime(timed)}</strong>
-                      <small>{duration}</small>
+                      {part.kind !== 'prayer' && <small>{duration}</small>}
                     </div>
-                    <button className={'mp-icon' + (playing ? ' mp-primary' : '')} type="button" onClick={() => togglePart(part.id)} aria-label={(playing ? 'Pausar ' : 'Iniciar ') + part.title} title={playing ? 'Pausar parte' : 'Iniciar parte'}>{playing ? <Pause size={17} /> : <Play size={17} />}</button>
+                    <button className={'mp-icon' + (playing ? ' mp-primary' : '')} type="button" onClick={() => {
+                      togglePart(part.id)
+                      setTransitionOpen(!playing && Boolean(entry.introCue?.trim()))
+                    }} aria-label={(playing ? 'Pausar ' : 'Iniciar ') + part.title} title={playing ? 'Pausar parte' : 'Iniciar parte'}>{playing ? <Pause size={17} /> : <Play size={17} />}</button>
                     {(timed > 0 || playing) && <button className="mp-icon mp-reset-part" type="button" aria-label={'Reiniciar ' + part.title} title="Reiniciar parte" onClick={() => resetPart(part.id)}><RotateCcw size={16} /></button>}
-                  </div>}
+                    </>}
+                    <button type="button" className="mp-icon mp-row-changes" id={'mp-change-' + encodeURIComponent(part.id)}
+                      aria-label={'Cambios para ' + part.title} aria-expanded={changing} onClick={() => setChanges(changing ? null : part.id)}>
+                      <Ellipsis size={19} />
+                    </button>
+                  </div>
                 </div>
+                {changing && <ProgramChanges part={part} entry={entry}
+                  group={{
+                    candidates: canReorder ? parts.filter((candidate, index) => index > cursor
+                      && candidate.id !== part.id && !omitted[candidate.id] && !session.presented?.[candidate.id]) : [],
+                    canMoveToStart: cursor === -1 && parts[0]?.id !== part.id,
+                    omitted: skipped, moved: relocated && canReorder,
+                  }}
+                  onSave={patch => { update(part, patch); closeChanges(part) }}
+                  onOmit={() => omit(part)}
+                  onMove={after => move(part, parts.indexOf(part), after)}
+                  onRestore={() => move(part, parts.indexOf(part), undefined)}
+                  onOutline={hasPreparedOutline(part, entry.outline) ? () => goToPart(part, 'outline', 'outline') : undefined} />}
                 {expanded && editing === part.id && <ExtraForm parts={published} initial={part} onCancel={() => setEditing(null)} onSave={patch => {
                   const extras = data.extras.map(extra => extra.id === part.id ? { ...extra, ...patch } : extra)
                   save({ ...data, extras })
                   setEditing(null)
                 }} />}
-                {expanded && <PartDetails key={part.id} part={part} entry={entry} topics={topics} onCollapse={collapsePart} onChange={patch => update(part, patch)}
+                {expanded && <PartDetails key={part.id + '|' + (navigation?.id === part.id ? navigation.serial : '')}
+                  part={part} entry={entry} topics={topics} initialView={navigation?.id === part.id ? navigation.view : undefined}
+                  onCollapse={collapsePart} onChange={patch => update(part, patch)}
                   onEdit={part.custom ? () => { setAdding(false); setEditing(part.id) } : null}
                   onRemove={part.custom ? () => { if (window.confirm('¿Eliminar esta parte y sus notas?')) remove(part.id, true) } : null} />}
               </article>
@@ -300,16 +527,24 @@ function MeetingWeek({ week, schedule }) {
 
 export default function MeetingProgram() {
   const [date, setDate] = useState(dateKey)
+  const [theme, setTheme] = useState(() => readLocal(themeKey, 'light') === 'dark' ? 'dark' : 'light')
   const [schedule, setSchedule] = useState(readSchedule)
   const [scheduleError, setScheduleError] = useState(false)
 
   useEffect(() => {
     function sync(event) {
       if (event.key === scheduleKey || event.key === null) setSchedule(readSchedule())
+      if (event.key === themeKey || event.key === null) setTheme(readLocal(themeKey, 'light') === 'dark' ? 'dark' : 'light')
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+    try { localStorage.setItem(themeKey, JSON.stringify(next)) } catch {}
+  }
 
   function changeSchedule(next) {
     if (next.day === schedule.day && next.time === schedule.time) return
@@ -324,11 +559,17 @@ export default function MeetingProgram() {
   }
   const week = weekKey(date)
   return (
-    <main className="mp">
+    <main className="mp" data-theme={theme}>
       <header className="mp-header">
         <div className="mp-header-inner">
           <div>
-            <div className="mp-kicker"><span><BookOpen size={17} /></span> Vida y Ministerio</div>
+            <div className="mp-brand-line">
+              <div className="mp-kicker"><span><BookOpen size={17} /></span> Vida y Ministerio</div>
+              <button type="button" className="mp-theme-toggle" onClick={toggleTheme}>
+                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+                {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+              </button>
+            </div>
             <h1>Programa de la reunión</h1>
             <p>{dateFormat.format(shiftDate(date, 0))}</p>
           </div>
