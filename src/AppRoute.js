@@ -14,7 +14,7 @@ import DiscourseJehovahProtectsWidows from './component/Widows';
 import DiscourseConfirmationBias from './component/Sesgo';
 import TrainingGuidance from './component/Predicacion-publica';
 import DiscourseTiming from './component/discourse-timing';
-
+//Prueba
 function AppRoute() {
   return (
     <BrowserRouter>
