@@ -2,16 +2,16 @@ import { useEffect, useState } from "react"
 
 export default function DiscourseTiming() {
   const [seconds, setSeconds] = useState(0)
-  const [running, setRunning] = useState(false)
+  const [startedAt, setStartedAt] = useState(null)
+  const running = startedAt !== null
   const [isDark, setIsDark] = useState(false)
 
   useEffect(() => {
-    if (!running) return undefined
+    if (startedAt === null) return undefined
     // Se calcula con la hora real para que no se atrase si la pantalla se bloquea
-    const start = Date.now() - seconds * 1000
-    const interval = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 250)
+    const interval = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250)
     return () => clearInterval(interval)
-  }, [running])
+  }, [startedAt])
 
   const formatTime = (value) => `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`
   const themeLabel = `Cambiar a modo ${isDark ? "claro" : "oscuro"}`
@@ -19,7 +19,6 @@ export default function DiscourseTiming() {
   return (
     <main className={`outline ${isDark ? "dark" : "light"}`}>
       <style jsx>{`
-<<<<<<< HEAD
         .outline { --bg: #eef1f4; --paper: #fff; --ink: #1f2d3b; --head: #1d3a55; --line: #d5dee6; --soft: #edf3f7; --accent: #356b87; --bar: rgba(255,255,255,.95);
           min-height: 100vh; padding: 12px max(12px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: var(--bg); color: var(--ink); font-family: Charter, 'Iowan Old Style', Georgia, 'Times New Roman', serif; font-size: clamp(1.075rem, .99rem + .4vw, 1.25rem); line-height: 1.7; }
         .outline.dark { --bg: #111923; --paper: #1a2430; --ink: #e4ebf1; --head: #d6e8f4; --line: #2f3f4f; --soft: #243241; --accent: #8abbd2; --bar: rgba(26,36,48,.95); color-scheme: dark; }
@@ -47,50 +46,6 @@ export default function DiscourseTiming() {
         .scripture-label { display: block; margin-bottom: 8px; color: var(--accent); font: 700 .85rem/1.4 system-ui, sans-serif; }
         .outline-section .emphasis, .transition { margin: 24px 0 0; padding: 18px 20px; border-radius: 12px; background: #1d3a55; color: #fff; font-weight: 700; }
         .closing { border: 2px solid var(--accent); }
-=======
-        .outline { min-height: 100vh; padding: 32px 20px 72px; background: #f4f6f8; color: #243447; font-family: Arial, Helvetica, sans-serif; line-height: 1.65; transition: background-color .2s ease, color .2s ease; }
-        .outline.dark { background: #151e28; color: #e5edf4; }
-        .container { max-width: 900px; margin: 0 auto; }
-        .discourse-timing-controls { position: sticky; top: 8px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 18px 0 22px; padding: 14px 16px; border: 1px solid #dce3e9; border-radius: 14px; background: #fff; }
-        .dark .discourse-timing-controls { border-color: #354454; background: #202c39; }
-        .discourse-timing-timer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-        .discourse-timing-timer-label { color: #52657a; font-size: .86rem; font-weight: 700; }
-        .dark .discourse-timing-timer-label { color: #c2cfdb; }
-        .discourse-timing-timer-value { min-width: 70px; color: #203a53; font: 700 1.25rem/1.2 'Courier New', monospace; font-variant-numeric: tabular-nums; }
-        .dark .discourse-timing-timer-value { color: #e5edf4; }
-        .discourse-timing-control-button { min-height: 40px; padding: 8px 13px; border: 0; border-radius: 10px; background: #203a53; color: #fff; font: 700 .9rem Arial, sans-serif; cursor: pointer; }
-        .discourse-timing-control-button:hover { background: #315975; }
-        .discourse-timing-control-button.secondary { background: #e8eef2; color: #203a53; }
-        .dark .discourse-timing-control-button.secondary { background: #354454; color: #edf3f7; }
-        .discourse-timing-theme-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 12px 5px 14px; border: 1px solid #dce3e9; border-radius: 999px; background: transparent; color: inherit; font: 700 .9rem Arial, sans-serif; cursor: pointer; }
-        .discourse-timing-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #9aabb8; transition: background .2s ease; }
-        .discourse-timing-switch-track::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; content: ''; transition: transform .2s ease; }
-        .discourse-timing-theme-toggle[aria-checked='true'] .discourse-timing-switch-track { background: #527b91; }
-        .discourse-timing-theme-toggle[aria-checked='true'] .discourse-timing-switch-track::after { transform: translateX(18px); }
-        .discourse-timing-control-button:focus-visible, .discourse-timing-theme-toggle:focus-visible { outline: 3px solid #6c9bb5; outline-offset: 3px; }
-        .container { max-width: 900px; margin: 0 auto; }
-        .hero { padding: 38px 36px; border-radius: 18px; background: #203a53; color: #fff; }
-        .eyebrow { margin: 0 0 9px; color: #c5d5e2; font-size: .78rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-        h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; letter-spacing: -.035em; }
-        .lead { max-width: 680px; margin: 14px 0 0; color: #e0e9ef; font-size: 1.05rem; }
-        .outline-section { margin-top: 22px; padding: 26px 30px; border: 1px solid #dce3e9; border-radius: 16px; background: #fff; }
-        h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; color: #203a53; font-size: 1.35rem; }
-        h2::before { width: 5px; height: 25px; border-radius: 5px; background: #527b91; content: ''; }
-        p { margin: 0 0 14px; }
-        .scripture { margin: 20px 0; padding: 18px 20px; border-radius: 10px; background: #eef3f6; }
-        .scripture-label { display: block; margin-bottom: 8px; color: #36566d; font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-        .scripture p:last-child { margin-bottom: 0; }
-        .emphasis { margin: 18px 0; padding-left: 16px; border-left: 3px solid #527b91; color: #203a53; font-weight: 700; }
-        .transition { margin: 22px 0 0; padding: 16px 18px; border-radius: 10px; background: #e8eef2; color: #203a53; font-weight: 700; }
-        .closing { border-color: #cbd8e1; background: #edf2f5; }
-        .dark .outline-section { border-color: #354454; background: #202c39; }
-        .dark h2, .dark .emphasis, .dark .transition { color: #d9e7f0; }
-        .dark .scripture { background: #2a3948; }
-        .dark .scripture-label { color: #b6d0df; }
-        .dark .emphasis { border-color: #82aabc; }
-        .dark .transition, .dark .closing { border-color: #405568; background: #293846; }
-        @media (max-width: 600px) { .outline { padding: 16px 12px 44px; } .hero { padding: 28px 22px; } .outline-section { padding: 21px 18px; } h2 { font-size: 1.2rem; } .discourse-timing-controls { align-items: flex-start; } .discourse-timing-timer-group { width: 100%; } .discourse-timing-theme-toggle { margin-left: auto; } }
->>>>>>> 5f28a0df6f3d124395c4442716e22b64bbe262c6
       `}</style>
       <div className="container">
         <header className="hero">
@@ -103,22 +58,17 @@ export default function DiscourseTiming() {
           <div className="discourse-timing-timer-group">
             <span className="discourse-timing-timer-label">Cronómetro</span>
             <span className="discourse-timing-timer-value" role="timer" aria-live="off">{formatTime(seconds)}</span>
-            <button className="discourse-timing-control-button primary" type="button" aria-label={running ? "Pausar" : "Iniciar"} title={running ? "Pausar" : "Iniciar"} onClick={() => setRunning((value) => !value)}>
+            <button className="discourse-timing-control-button primary" type="button" aria-label={running ? "Pausar" : "Iniciar"} title={running ? "Pausar" : "Iniciar"} onClick={() => setStartedAt(running ? null : Date.now() - seconds * 1000)}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={running ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z"} /></svg>
             </button>
-            <button className="discourse-timing-control-button" type="button" aria-label="Reiniciar" title="Reiniciar" onClick={() => { setSeconds(0); setRunning(false) }}>
+            <button className="discourse-timing-control-button" type="button" aria-label="Reiniciar" title="Reiniciar" onClick={() => { setSeconds(0); setStartedAt(null) }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" /></svg>
             </button>
           </div>
-<<<<<<< HEAD
-          <button className="discourse-timing-theme-toggle" type="button" aria-label={themeLabel} title={themeLabel} onClick={() => setIsDark((value) => !value)}>
+          <button className="discourse-timing-theme-toggle" type="button" role="switch" aria-checked={isDark} aria-label={themeLabel} title={themeLabel} onClick={() => setIsDark((value) => !value)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={isDark ? "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" : "M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"} />
             </svg>
-=======
-          <button className="discourse-timing-theme-toggle" type="button" role="switch" aria-checked={isDark} aria-label={`Cambiar a modo ${isDark ? "claro" : "oscuro"}`} onClick={() => setIsDark((value) => !value)}>
-            <span>{isDark ? "Oscuro" : "Claro"}</span><span className="discourse-timing-switch-track" aria-hidden="true" />
->>>>>>> 5f28a0df6f3d124395c4442716e22b64bbe262c6
           </button>
         </div>
 
